@@ -1,0 +1,18 @@
+{
+  "name": "tunnel-cf-ts-durable-object",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Orkes tunnel: the relay Orkes and its phone apps meet through, on a Cloudflare Durable Object.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "token": "tsx scripts/token.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261010.1",
+    "wrangler": "4.149.0"
+  }
+}

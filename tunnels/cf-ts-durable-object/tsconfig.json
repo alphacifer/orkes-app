@@ -1,0 +1,14 @@
+{
+  "extends": "@alphacifer/tsconfig/hono",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [
+      "vitest/globals",
+      "@cloudflare/workers-types"
+    ]
+  },
+  "include": [
+    "src",
+    "scripts"
+  ]
+}

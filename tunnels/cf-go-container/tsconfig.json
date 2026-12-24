@@ -1,0 +1,12 @@
+{
+  "extends": "@alphacifer/tsconfig/hono",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [
+      "@cloudflare/workers-types"
+    ]
+  },
+  "include": [
+    "worker"
+  ]
+}

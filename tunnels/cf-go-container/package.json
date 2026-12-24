@@ -1,0 +1,20 @@
+{
+  "name": "tunnel-cf-go-container",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Orkes tunnel: the relay Orkes and its phone apps meet through, on Cloudflare Containers.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit",
+    "test": "go test -race ./..."
+  },
+  "dependencies": {
+    "@cloudflare/containers": "0.3.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261010.1",
+    "wrangler": "4.149.0"
+  }
+}
