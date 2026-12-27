@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -115,14 +116,19 @@ fun DesktopsScreen(
             }
             is Place.Chats -> Page("Chats", back) {
                 Column {
-                    TextButton(onClick = { places += Place.Chat(place.desktop, place.project, null, "New Chat") }) { Text("New Chat") }
+                    Row {
+                        TextButton(onClick = { places += Place.Chat(place.desktop, place.project, null, "New Chat") }) { Text("New Chat") }
+                        TextButton(onClick = {
+                            places += Place.Chat(place.desktop, place.project, null, "New Session", kind = "orchestrator")
+                        }) { Text("New Orchestrator Session") }
+                    }
                     Loading(viewModel(key = key) { ChatsViewModel(session, place.project) }) { chats ->
-                        ChatList(chats) { places += Place.Chat(place.desktop, place.project, it.id, it.title) }
+                        ChatList(chats) { places += Place.Chat(place.desktop, place.project, it.id, it.title, it.kind) }
                     }
                 }
             }
             is Place.Chat -> Page(place.title.ifEmpty { "Untitled" }, back) {
-                ChatScreen(viewModel(key = key) { ChatViewModel(session, place.project, place.chat) })
+                ChatScreen(viewModel(key = key) { ChatViewModel(session, place.project, place.chat, place.kind) })
             }
             is Place.File -> Page(place.title, back) {
                 Loading(viewModel(key = key) { FileViewModel(session, place.project, place.path) }) { FileText(it) }
@@ -251,7 +257,13 @@ private sealed interface Place {
 
     data class Chats(override val desktop: String, val project: String) : Place
 
-    data class Chat(override val desktop: String, val project: String, val chat: String?, val title: String) : Place
+    data class Chat(
+        override val desktop: String,
+        val project: String,
+        val chat: String?,
+        val title: String,
+        val kind: String = "chat",
+    ) : Place
 
     data class Diff(
         override val desktop: String,

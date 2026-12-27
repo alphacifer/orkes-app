@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ChatsView: View {
   let model: ChatsViewModel
+  @State private var started: Started?
 
   var body: some View {
     LoadedView(state: model.state) { chats in
@@ -30,19 +31,33 @@ struct ChatsView: View {
     }
     .navigationTitle("Chats")
     .toolbar {
-      NavigationLink {
-        ChatView(model: model.newChat())
+      Menu {
+        Button("New Chat", systemImage: "bubble.left") { started = Started(model: model.newChat()) }
+        Button("New Orchestrator Session", systemImage: "list.bullet.clipboard") {
+          started = Started(model: model.newSession())
+        }
       } label: {
-        Label("New Chat", systemImage: "square.and.pencil")
+        Label("New", systemImage: "square.and.pencil")
       }
     }
+    .navigationDestination(item: $started) { ChatView(model: $0.model) }
     .task { await model.load() }
     .refreshable { await model.load() }
   }
 }
 
+private struct Started: Identifiable, Hashable {
+  let id = UUID()
+  let model: ChatViewModel
+
+  static func == (left: Started, right: Started) -> Bool { left.id == right.id }
+  func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
 struct ChatView: View {
   @Bindable var model: ChatViewModel
+  /// Below the last entry.
+  private static let end = "end"
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -54,11 +69,23 @@ struct ChatView: View {
             }
             .id(position)
           }
+          ForEach(Array(model.pending.enumerated()), id: \.offset) { _, text in
+            EntryView(entry: ChatEntry(kind: "user", text: text)) { _ in }.opacity(0.6)
+          }
+          if let activity = model.activity {
+            HStack(spacing: 8) {
+              ProgressView().controlSize(.small)
+              Text(activity).font(.caption).foregroundStyle(.secondary)
+            }
+          }
+          Color.clear.frame(height: 1).id(Self.end)
         }
         .padding()
       }
-      .onChange(of: model.entries.count) {
-        proxy.scrollTo(model.entries.count - 1, anchor: .bottom)
+      // Follows a reply as it grows, unless scrolled up to read.
+      .defaultScrollAnchor(.bottom)
+      .onChange(of: model.pending.count) { before, now in
+        if now > before { proxy.scrollTo(Self.end, anchor: .bottom) }
       }
     }
     .overlay {
@@ -69,6 +96,14 @@ struct ChatView: View {
         if let error = model.error {
           Text(error).font(.caption).foregroundStyle(.red)
         }
+        if let choices = model.choices {
+          ChoicesBar(model: model, choices: choices)
+        } else if model.desktopTooOld, model.error == nil {
+          Text("Update Orkes on the computer to choose the model here.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         HStack {
           TextField("Message", text: $model.draft, axis: .vertical)
             .textFieldStyle(.roundedBorder)
@@ -77,7 +112,7 @@ struct ChatView: View {
             Button("Stop", systemImage: "stop.circle") { Task { await model.stop() } }
           }
           Button("Send", systemImage: "arrow.up.circle.fill") { Task { await model.send() } }
-            .disabled(model.sending || model.draft.isEmpty)
+            .disabled(!model.canSend)
         }
         .labelStyle(.iconOnly)
         .font(.title2)
@@ -89,6 +124,66 @@ struct ChatView: View {
     .navigationBarTitleDisplayMode(.inline)
     .task { await model.follow() }
     .onDisappear { Task { await model.close() } }
+  }
+}
+
+private struct ChoicesBar: View {
+  let model: ChatViewModel
+  let choices: ChatChoices
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      if let next = choices.next {
+        Picker(
+          "Next message",
+          selection: Binding(get: { next }, set: { role in Task { await model.sendNext(to: role) } })
+        ) {
+          Text("Plan").tag("planning")
+          Text("Execute").tag("execution")
+        }
+        .pickerStyle(.segmented)
+      }
+      if choices.reading {
+        Text("Reading models…").foregroundStyle(.secondary)
+      } else {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 16) {
+            ForEach(choices.pickers) { picker in
+              Menu(title(picker)) {
+                ForEach(picker.groups) { group in
+                  Section(group.name ?? "") { options(group.options, for: picker) }
+                }
+              }
+              if let effort = picker.effort {
+                Menu(effort) { options(picker.efforts, for: picker) }
+              }
+            }
+          }
+        }
+      }
+    }
+    .font(.caption)
+    .labelStyle(.titleAndIcon)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func title(_ picker: ChoicePicker) -> String {
+    switch picker.role {
+    case "planning": "Plan · \(picker.label)"
+    case "execution": "Execute · \(picker.label)"
+    case "review": "Review · \(picker.label)"
+    default: picker.label
+    }
+  }
+
+  private func options(_ options: [ChoiceOption], for picker: ChoicePicker) -> some View {
+    ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+      Button {
+        Task { await model.choose(option, for: picker) }
+      } label: {
+        if option.chosen { Label(option.label, systemImage: "checkmark") } else { Text(option.label) }
+      }
+    }
   }
 }
 

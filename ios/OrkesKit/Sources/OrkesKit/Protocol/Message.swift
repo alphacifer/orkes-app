@@ -27,6 +27,8 @@ public struct Message: Codable, Equatable, Sendable {
 }
 
 public struct RPCError: Codable, Equatable, Sendable, Error {
+  static let methodNotFound = -32_601
+
   public let code: Int
   public let message: String
 }
@@ -59,6 +61,10 @@ public enum JSONValue: Codable, Equatable, Sendable {
     case .array(let value): try container.encode(value)
     case .object(let value): try container.encode(value)
     }
+  }
+
+  init(encoding value: some Encodable) throws {
+    self = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
   }
 
   public func decode<T: Decodable>(_ type: T.Type) throws -> T {

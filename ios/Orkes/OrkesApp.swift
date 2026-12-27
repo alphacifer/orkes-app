@@ -9,13 +9,14 @@ struct OrkesApp: App {
   private let link: RemoteLink
 
   init() {
+    let name = phoneName(given: UIDevice.current.name)
     let link: RemoteLink
     do {
-      link = RemoteClient(identity: try PhoneIdentity.load(), phoneName: UIDevice.current.name, pushToken: { Push.token })
+      link = RemoteClient(identity: try PhoneIdentity.load(), phoneName: name, pushToken: { Push.token })
     } catch {
       // Without its key the phone can pair with nothing; the list says so
       // when it fails to reach a desktop.
-      link = RemoteClient(identity: .init(), phoneName: UIDevice.current.name, pushToken: { Push.token })
+      link = RemoteClient(identity: .init(), phoneName: name, pushToken: { Push.token })
     }
     self.link = link
     _desktops = State(initialValue: DesktopsViewModel(link: link, store: KeychainDesktopStore()))

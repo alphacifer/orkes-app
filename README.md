@@ -1,6 +1,6 @@
 # Orkes on your phone
 
-Control Orkes on your computer from your phone: follow and send chats, approve what an agent asks, and look through a project's files and changes.
+Control Orkes on your computer from your phone: follow and send chats, run Orchestrator sessions, choose each agent's model, approve what an agent asks, and look through a project's files and changes.
 
 ```text
 Orkes (computer)  ──▶  tunnel  ◀──  Orkes app (phone)

@@ -14,8 +14,8 @@ android {
         applicationId = "com.orkes.remote"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // Firebase, for push notifications, from Gradle properties (such as
         // in ~/.gradle/gradle.properties); without them the app gets none.
         for (name in listOf("appId", "apiKey", "projectId", "senderId")) {
